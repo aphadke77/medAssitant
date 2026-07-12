@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedGemma Local Assistant — Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #F4F7F6;
+    --panel: #FFFFFF;
+    --ink: #14201D;
+    --ink-soft: #4B5D57;
+    --teal: #0E6E5D;
+    --teal-deep: #0B4F42;
+    --sidebar: #0E1B19;
+    --sidebar-line: #1F3330;
+    --sidebar-text: #C9D6D2;
+    --flag: #B5533A;
+    --flag-bg: #FBEDE8;
+    --ok-bg: #EAF3F0;
+    --line: #E3E9E6;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+    height: 100%;
+  }
+  .app {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    height: 100vh;
+    max-width: 1100px;
+    margin: 0 auto;
+    box-shadow: 0 0 0 1px var(--line);
+    background: var(--panel);
+  }
+  @media (max-width: 760px) {
+    .app { grid-template-columns: 1fr; height: auto; }
+    .sidebar { display: none; }
+  }
+
+  /* ---- Sidebar ---- */
+  .sidebar {
+    background: var(--sidebar);
+    color: var(--sidebar-text);
+    padding: 28px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+  .sidebar h2 {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 15px;
+    letter-spacing: 0.02em;
+    margin: 0 0 4px 0;
+    color: #EAF2EF;
+  }
+  .field label {
+    display: block;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #7E948D;
+    margin-bottom: 7px;
+  }
+  .select, .textarea, .uploader {
+    background: #142522;
+    border: 1px solid var(--sidebar-line);
+    border-radius: 6px;
+    padding: 9px 11px;
+    font-size: 13px;
+    color: #DCE9E5;
+  }
+  .select { display: flex; align-items: center; justify-content: space-between; }
+  .select::after { content: "⌄"; color: #5F7A72; }
+  .textarea { line-height: 1.5; font-size: 12.5px; color: #B9CBC5; }
+  .uploader {
+    border-style: dashed;
+    color: #6E8A82;
+    font-size: 12px;
+    text-align: center;
+    padding: 14px 10px;
+  }
+  .uploader.filled {
+    border-style: solid;
+    color: #DCE9E5;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .uploader.filled .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: #4FBF9F; flex-shrink: 0;
+  }
+  .clear-btn {
+    margin-top: auto;
+    background: transparent;
+    border: 1px solid var(--sidebar-line);
+    color: #8CA39B;
+    border-radius: 6px;
+    padding: 9px;
+    font-size: 12.5px;
+    font-family: inherit;
+    cursor: default;
+  }
+
+  /* ---- Main chat column ---- */
+  .main { display: flex; flex-direction: column; height: 100vh; }
+  @media (max-width: 760px) { .main { height: auto; } }
+
+  .header {
+    padding: 22px 30px 16px 30px;
+    border-bottom: 1px solid var(--line);
+  }
+  .header h1 {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 22px;
+    margin: 0 0 8px 0;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .header h1 .badge {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: var(--teal);
+    box-shadow: 0 0 0 3px var(--ok-bg);
+  }
+  .disclaimer {
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    background: var(--ok-bg);
+    border-left: 3px solid var(--teal);
+    padding: 9px 12px;
+    border-radius: 0 6px 6px 0;
+  }
+
+  .thread {
+    flex: 1;
+    overflow-y: auto;
+    padding: 26px 30px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  .msg { display: flex; gap: 12px; max-width: 82%; }
+  .msg.user { align-self: flex-end; flex-direction: row-reverse; }
+  .avatar {
+    width: 30px; height: 30px; border-radius: 8px;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+  .msg.assistant .avatar { background: var(--teal); color: #fff; }
+  .msg.user .avatar { background: #E7ECEA; color: var(--ink-soft); }
+
+  .bubble {
+    padding: 12px 15px;
+    border-radius: 12px;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  .msg.assistant .bubble { background: var(--panel); border: 1px solid var(--line); border-top-left-radius: 3px; }
+  .msg.user .bubble { background: var(--teal-deep); color: #F1F7F5; border-top-right-radius: 3px; }
+
+  .attachment {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 6px;
+    padding: 5px 9px;
+    margin-bottom: 8px;
+  }
+  .msg.assistant .attachment { background: var(--ok-bg); border-color: var(--line); color: var(--ink-soft); }
+
+  .report-strip {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    gap: 6px 16px;
+    background: #0E1B19;
+    color: #9FC3B8;
+    border-radius: 8px;
+    padding: 10px 13px;
+    margin: 10px 0 16px 0;
+    max-width: 82%;
+  }
+  .report-strip .flagged { color: #F0A98C; }
+  .report-strip span.label { color: #5F7A72; }
+
+  .bubble ul { margin: 8px 0; padding-left: 18px; }
+  .bubble li { margin-bottom: 5px; }
+  .bubble .value { font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; }
+  .bubble .flag {
+    color: var(--flag);
+    background: var(--flag-bg);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 500;
+    margin-left: 4px;
+  }
+  .cursor { display: inline-block; width: 7px; background: var(--ink-soft); animation: blink 1s step-start infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .composer {
+    border-top: 1px solid var(--line);
+    padding: 16px 30px 22px 30px;
+  }
+  .input-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 11px 14px;
+    color: #9AA8A2;
+    font-size: 13.5px;
+    background: var(--paper);
+  }
+  .input-row .send {
+    margin-left: auto;
+    background: var(--teal);
+    color: #fff;
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+  }
+  .note {
+    text-align: center;
+    font-size: 11px;
+    color: #9AA8A2;
+    margin-top: 9px;
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <h2>Settings</h2>
+
+    <div class="field">
+      <label>Model</label>
+      <div class="select">medgemma:4b</div>
+    </div>
+
+    <div class="field">
+      <label>System prompt</label>
+      <div class="textarea">You are a medical education assistant. Explain your reasoning clearly.</div>
+    </div>
+
+    <div class="field">
+      <label>Attach image</label>
+      <div class="uploader">Drop an X-ray, skin photo, or scan</div>
+    </div>
+
+    <div class="field">
+      <label>Attach lab report</label>
+      <div class="uploader filled"><span class="dot"></span> cbc_panel_sample.pdf</div>
+    </div>
+
+    <button class="clear-btn">Clear conversation</button>
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="header">
+      <h1><span class="badge"></span>MedGemma Local Assistant</h1>
+      <div class="disclaimer">
+        Running locally via Ollama. Developer model, not a medical device — not for real diagnosis or treatment decisions. This conversation uses a fictional sample report for demonstration only.
+      </div>
+    </div>
+
+    <div class="thread" id="thread">
+
+      <div class="msg user">
+        <div class="avatar">🧑</div>
+        <div class="bubble">
+          <div class="attachment">📄 cbc_panel_sample.pdf</div><br>
+          Can you explain what these results mean in plain language?
+        </div>
+      </div>
+
+      <div class="report-strip">
+        <div><span class="label">WBC</span> 11.8 ×10⁹/L <span class="flagged">↑</span></div>
+        <div><span class="label">Hemoglobin</span> 13.9 g/dL</div>
+        <div><span class="label">Platelets</span> 240 ×10⁹/L</div>
+        <div><span class="label">Hematocrit</span> 41%</div>
+      </div>
+
+      <div class="msg assistant">
+        <div class="avatar">🩺</div>
+        <div class="bubble" id="assistant-reply"></div>
+      </div>
+
+    </div>
+
+    <div class="composer">
+      <div class="input-row">
+        Ask MedGemma something…
+        <div class="send">↑</div>
+      </div>
+      <div class="note">Demo only — no real model calls are made on this page.</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const fullReply = `Here's what stands out in this basic panel:
+
+<ul>
+<li><strong>White blood cells (WBC): 11.8</strong><span class="flag">above range</span> — this measures infection- and inflammation-fighting cells. A mild elevation like this is common with a recent infection, inflammation, or even physical stress, and on its own isn't alarming.</li>
+<li><strong>Hemoglobin: 13.9 g/dL</strong> — within the typical range; this is the protein that carries oxygen in red blood cells.</li>
+<li><strong>Platelets: 240</strong> — within range; these help blood clot normally.</li>
+<li><strong>Hematocrit: 41%</strong> — within range; the proportion of blood made up of red cells.</li>
+</ul>
+
+Overall, the one flagged value (WBC) is only mildly elevated and often resolves on its own. Whether it needs follow-up depends on symptoms and history a lab report alone can't capture — worth mentioning to a clinician if it persists or comes with fever, fatigue, or pain.`;
+
+  const el = document.getElementById('assistant-reply');
+  let i = 0;
+  const speed = 6; // ms per character batch
+  function type() {
+    if (i <= fullReply.length) {
+      el.innerHTML = fullReply.slice(0, i) + '<span class="cursor">&nbsp;</span>';
+      i += 3;
+      requestAnimationFrame(() => setTimeout(type, speed));
+    } else {
+      el.innerHTML = fullReply;
+    }
+  }
+  setTimeout(type, 500);
+</script>
+
+</body>
+</html>
